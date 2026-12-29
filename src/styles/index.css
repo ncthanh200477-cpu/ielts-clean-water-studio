@@ -1,0 +1,186 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #f6f9fc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #edf3f8;
+  --bg-elevated: #ffffff;
+  --border-subtle: #d6e2ec;
+  --border-strong: #b4c8d8;
+  --ink-primary: #0c2d48;
+  --ink-secondary: #35516b;
+  --ink-muted: #567089;
+  --accent-vocab: #0369a1;
+  --accent-vocab-hover: #075985;
+  --accent-vocab-bg: #e0f2fe;
+  --accent-vocab-border: #bae6fd;
+  --accent-structure: #0f766e;
+  --accent-structure-bg: #ccfbf1;
+  --accent-structure-border: #99f6e4;
+  --accent-warning: #b45309;
+  --accent-warning-bg: #fef3c7;
+  --accent-warning-border: #fde68a;
+  --accent-danger: #b91c1c;
+  --accent-danger-bg: #fee2e2;
+  --accent-danger-border: #fecaca;
+  --accent-success: #15803d;
+  --accent-success-bg: #dcfce7;
+  --accent-success-border: #bbf7d0;
+  --shadow-card: 0 1px 2px rgba(12, 45, 72, 0.05), 0 4px 12px rgba(12, 45, 72, 0.04);
+  --shadow-popover: 0 12px 32px rgba(12, 45, 72, 0.16);
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Lora', Georgia, Cambria, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-canvas: #0b1520;
+  --bg-surface: #112030;
+  --bg-subtle: #182b3f;
+  --bg-elevated: #16283b;
+  --border-subtle: #243b53;
+  --border-strong: #35516f;
+  --ink-primary: #e8f1f8;
+  --ink-secondary: #b6c9db;
+  --ink-muted: #8aa3ba;
+  --accent-vocab: #38bdf8;
+  --accent-vocab-hover: #7dd3fc;
+  --accent-vocab-bg: #0c334d;
+  --accent-vocab-border: #175279;
+  --accent-structure: #2dd4bf;
+  --accent-structure-bg: #0f3a38;
+  --accent-structure-border: #1b5c58;
+  --accent-warning: #fbbf24;
+  --accent-warning-bg: #422c0c;
+  --accent-warning-border: #694715;
+  --accent-danger: #f87171;
+  --accent-danger-bg: #451a1a;
+  --accent-danger-border: #6b2929;
+  --accent-success: #4ade80;
+  --accent-success-bg: #123822;
+  --accent-success-border: #1e5936;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.22);
+  --shadow-popover: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-vocab);
+    outline-offset: 2px;
+  }
+}
+
+.font-serif-essay {
+  font-family: var(--font-serif);
+  line-height: 1.78;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+/* 3D Flashcard perspective */
+.flashcard-scene {
+  perspective: 1200px;
+}
+
+.flashcard-inner {
+  position: relative;
+  width: 100%;
+  min-height: 310px;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flashcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flashcard-back {
+  transform: rotateY(180deg);
+}
+
+/* Subtle horizontal scrollbar for compact tab bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .flashcard-inner,
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media print {
+  header,
+  aside,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  main {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .surface-card {
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+  }
+}
