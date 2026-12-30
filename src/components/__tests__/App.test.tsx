@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { STORAGE_KEY } from '../../hooks/useStudyProgress';
@@ -71,5 +71,56 @@ describe('App integration tests', () => {
     await user.click(screen.getByRole('button', { name: /Luyện viết đề này/i }));
     expect(screen.getByText('40:00')).toBeInTheDocument();
     expect(screen.getByText(/Bộ quét lỗi tự động Band 6.5/i)).toBeInTheDocument();
+  });
+
+  it('switches to Intelligent Life topic, renders dashboard & 5-day plan, and persists activeTopic', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const sidebar = screen.getByRole('complementary', { name: /Thanh điều hướng chính/i });
+    await user.click(within(sidebar).getByRole('button', { name: /Ngoài hành tinh/i }));
+
+    expect(
+      screen.getByRole('heading', { name: /Intelligent Life Forms on Other Planets/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/6\.1 Kế hoạch tự học 5 ngày/i)).toBeInTheDocument();
+    expect(document.title).toMatch(/Intelligent Life Forms/i);
+
+    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+    expect(saved.activeTopic).toBe('intelligent-life-forms');
+  });
+
+  it('supports Space 2-tier vocab masking/flipping and auto-grades Exercise 4 cloze 5/5', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const sidebar = screen.getByRole('complementary', { name: /Thanh điều hướng chính/i });
+    await user.click(within(sidebar).getByRole('button', { name: /Ngoài hành tinh/i }));
+
+    // Navigate to Space Vocab (2-tier), mask English phrases, then flip a flashcard
+    await user.click(within(sidebar).getByRole('button', { name: /Từ vựng 2 tầng \(26\)/i }));
+    await user.click(screen.getByRole('button', { name: /Che tiếng Anh/i }));
+    expect(screen.getAllByText(/Bấm để mở cụm tiếng Anh/i).length).toBe(26);
+
+    await user.click(screen.getByRole('tab', { name: /Flashcards/i }));
+    const card = screen.getByRole('button', { name: /Mặt trước flashcard/i });
+    await user.click(card);
+    expect(card).toHaveClass('is-flipped');
+
+    // Navigate to Space Practice Exercise 4 and fill all 5 blanks
+    await user.click(within(sidebar).getByRole('button', { name: /4 Bài tập thực chiến/i }));
+    await user.click(screen.getByRole('tab', { name: /Bài 4: Điền từ/i }));
+
+    await user.type(screen.getByLabelText('Chỗ trống số 1'), 'long-term benefits');
+    await user.type(screen.getByLabelText('Chỗ trống số 2'), 'push the boundaries');
+    await user.type(screen.getByLabelText('Chỗ trống số 3'), 'everyday technologies');
+    await user.type(screen.getByLabelText('Chỗ trống số 4'), 'habitable planet');
+    await user.type(screen.getByLabelText('Chỗ trống số 5'), 'survival');
+    await user.click(screen.getByRole('button', { name: 'Chấm bài' }));
+
+    expect(screen.getByText(/Kết quả:\s*5\s*\/\s*5/i)).toBeInTheDocument();
+
+    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}');
+    expect(saved.spaceClozeBestScore).toBe(5);
   });
 });

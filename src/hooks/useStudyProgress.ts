@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { TopicId } from '../types/space';
 import type {
   CustomSentence,
   PromptDraft,
@@ -52,6 +53,14 @@ export const DEFAULT_PROGRESS: StudyProgressState = {
   theme: 'light',
   speechAccent: 'en-GB',
   speechRate: 1,
+  activeTopic: 'access-to-clean-water',
+  spaceVocabStatus: {},
+  spaceShortlistedIds: [],
+  spaceCompletedDays: [],
+  spaceCompletedChecklistIds: [],
+  spaceCustomSentences: [],
+  spaceDraftsByPromptId: {},
+  spaceClozeBestScore: 0,
 };
 
 function loadInitialState(): StudyProgressState {
@@ -85,6 +94,33 @@ function loadInitialState(): StudyProgressState {
       theme: parsed.theme === 'dark' ? 'dark' : 'light',
       speechAccent: parsed.speechAccent === 'en-US' ? 'en-US' : 'en-GB',
       speechRate: parsed.speechRate === 0.85 ? 0.85 : 1,
+      activeTopic:
+        parsed.activeTopic === 'intelligent-life-forms'
+          ? 'intelligent-life-forms'
+          : 'access-to-clean-water',
+      spaceVocabStatus:
+        parsed.spaceVocabStatus && typeof parsed.spaceVocabStatus === 'object'
+          ? parsed.spaceVocabStatus
+          : {},
+      spaceShortlistedIds: Array.isArray(parsed.spaceShortlistedIds)
+        ? parsed.spaceShortlistedIds
+        : [],
+      spaceCompletedDays: Array.isArray(parsed.spaceCompletedDays) ? parsed.spaceCompletedDays : [],
+      spaceCompletedChecklistIds: Array.isArray(parsed.spaceCompletedChecklistIds)
+        ? parsed.spaceCompletedChecklistIds
+        : [],
+      spaceCustomSentences: Array.isArray(parsed.spaceCustomSentences)
+        ? parsed.spaceCustomSentences
+        : [],
+      spaceDraftsByPromptId:
+        parsed.spaceDraftsByPromptId && typeof parsed.spaceDraftsByPromptId === 'object'
+          ? parsed.spaceDraftsByPromptId
+          : {},
+      spaceClozeBestScore:
+        typeof parsed.spaceClozeBestScore === 'number' &&
+        Number.isFinite(parsed.spaceClozeBestScore)
+          ? parsed.spaceClozeBestScore
+          : 0,
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -268,6 +304,107 @@ export function useStudyProgress() {
     setState((prev) => ({ ...prev, speechRate }));
   }, []);
 
+  const setActiveTopic = useCallback((activeTopic: TopicId) => {
+    setState((prev) => ({ ...prev, activeTopic }));
+  }, []);
+
+  const setSpaceVocabStatus = useCallback((vocabId: string, status: VocabStatus) => {
+    setState((prev) => ({
+      ...prev,
+      spaceVocabStatus: {
+        ...prev.spaceVocabStatus,
+        [vocabId]: status,
+      },
+    }));
+  }, []);
+
+  const cycleSpaceVocabStatus = useCallback((vocabId: string) => {
+    setState((prev) => {
+      const current = prev.spaceVocabStatus[vocabId] ?? 'new';
+      const next: VocabStatus =
+        current === 'new' ? 'learning' : current === 'learning' ? 'mastered' : 'new';
+      return {
+        ...prev,
+        spaceVocabStatus: {
+          ...prev.spaceVocabStatus,
+          [vocabId]: next,
+        },
+      };
+    });
+  }, []);
+
+  const toggleSpaceShortlist = useCallback((vocabId: string) => {
+    setState((prev) => {
+      const exists = prev.spaceShortlistedIds.includes(vocabId);
+      return {
+        ...prev,
+        spaceShortlistedIds: exists
+          ? prev.spaceShortlistedIds.filter((id) => id !== vocabId)
+          : [...prev.spaceShortlistedIds, vocabId],
+      };
+    });
+  }, []);
+
+  const toggleSpaceDay = useCallback((day: number) => {
+    setState((prev) => {
+      const exists = prev.spaceCompletedDays.includes(day);
+      return {
+        ...prev,
+        spaceCompletedDays: exists
+          ? prev.spaceCompletedDays.filter((d) => d !== day)
+          : [...prev.spaceCompletedDays, day],
+      };
+    });
+  }, []);
+
+  const toggleSpaceChecklist = useCallback((checkId: string) => {
+    setState((prev) => {
+      const exists = prev.spaceCompletedChecklistIds.includes(checkId);
+      return {
+        ...prev,
+        spaceCompletedChecklistIds: exists
+          ? prev.spaceCompletedChecklistIds.filter((id) => id !== checkId)
+          : [...prev.spaceCompletedChecklistIds, checkId],
+      };
+    });
+  }, []);
+
+  const addSpaceCustomSentence = useCallback((entry: Omit<CustomSentence, 'id' | 'createdAt'>) => {
+    const newEntry: CustomSentence = {
+      ...entry,
+      id: `scs-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      spaceCustomSentences: [newEntry, ...prev.spaceCustomSentences],
+    }));
+  }, []);
+
+  const removeSpaceCustomSentence = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      spaceCustomSentences: prev.spaceCustomSentences.filter((s) => s.id !== id),
+    }));
+  }, []);
+
+  const updateSpaceDraft = useCallback((promptId: string, text: string) => {
+    setState((prev) => ({
+      ...prev,
+      spaceDraftsByPromptId: {
+        ...prev.spaceDraftsByPromptId,
+        [promptId]: text,
+      },
+    }));
+  }, []);
+
+  const recordSpaceClozeScore = useCallback((score: number) => {
+    setState((prev) => ({
+      ...prev,
+      spaceClozeBestScore: Math.max(prev.spaceClozeBestScore, score),
+    }));
+  }, []);
+
   const exportProgressJson = useCallback(() => {
     return JSON.stringify(state, null, 2);
   }, [state]);
@@ -306,6 +443,35 @@ export function useStudyProgress() {
         theme: parsed.theme === 'dark' ? 'dark' : 'light',
         speechAccent: parsed.speechAccent === 'en-US' ? 'en-US' : 'en-GB',
         speechRate: parsed.speechRate === 0.85 ? 0.85 : 1,
+        activeTopic:
+          parsed.activeTopic === 'intelligent-life-forms'
+            ? 'intelligent-life-forms'
+            : 'access-to-clean-water',
+        spaceVocabStatus:
+          parsed.spaceVocabStatus && typeof parsed.spaceVocabStatus === 'object'
+            ? parsed.spaceVocabStatus
+            : {},
+        spaceShortlistedIds: Array.isArray(parsed.spaceShortlistedIds)
+          ? parsed.spaceShortlistedIds
+          : [],
+        spaceCompletedDays: Array.isArray(parsed.spaceCompletedDays)
+          ? parsed.spaceCompletedDays
+          : [],
+        spaceCompletedChecklistIds: Array.isArray(parsed.spaceCompletedChecklistIds)
+          ? parsed.spaceCompletedChecklistIds
+          : [],
+        spaceCustomSentences: Array.isArray(parsed.spaceCustomSentences)
+          ? parsed.spaceCustomSentences
+          : [],
+        spaceDraftsByPromptId:
+          parsed.spaceDraftsByPromptId && typeof parsed.spaceDraftsByPromptId === 'object'
+            ? parsed.spaceDraftsByPromptId
+            : {},
+        spaceClozeBestScore:
+          typeof parsed.spaceClozeBestScore === 'number' &&
+          Number.isFinite(parsed.spaceClozeBestScore)
+            ? parsed.spaceClozeBestScore
+            : 0,
       });
       return { ok: true };
     } catch {
@@ -341,6 +507,16 @@ export function useStudyProgress() {
     toggleTheme,
     setSpeechAccent,
     setSpeechRate,
+    setActiveTopic,
+    setSpaceVocabStatus,
+    cycleSpaceVocabStatus,
+    toggleSpaceShortlist,
+    toggleSpaceDay,
+    toggleSpaceChecklist,
+    addSpaceCustomSentence,
+    removeSpaceCustomSentence,
+    updateSpaceDraft,
+    recordSpaceClozeScore,
     exportProgressJson,
     importProgressJson,
     resetProgress,

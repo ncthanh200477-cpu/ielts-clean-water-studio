@@ -10,21 +10,27 @@ import {
   Sun,
   Moon,
   Droplets,
+  Orbit,
+  Compass,
+  Wrench,
+  Layers,
+  FileText,
   Download,
   Upload,
   RotateCcw,
   MoreVertical,
 } from 'lucide-react';
+import type { SpaceModuleId, TopicId } from '../../types/space';
 import type { ModuleId, SpeechAccent, SpeechRate, ThemeMode } from '../../types/study';
 
 interface NavItem {
-  id: ModuleId;
+  id: ModuleId | SpaceModuleId;
   label: string;
   shortLabel: string;
   icon: typeof LayoutDashboard;
 }
 
-const NAV_ITEMS: NavItem[] = [
+const CLEAN_WATER_NAV_ITEMS: NavItem[] = [
   {
     id: 'dashboard',
     label: 'Tổng quan & Bốc ý 30s',
@@ -43,9 +49,35 @@ const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+const SPACE_NAV_ITEMS: NavItem[] = [
+  {
+    id: 'space-dashboard',
+    label: 'Chẩn đoán & Lộ trình 5 ngày',
+    shortLabel: 'Lộ trình',
+    icon: Compass,
+  },
+  { id: 'space-vocab', label: 'Từ vựng 2 tầng (26)', shortLabel: 'Từ vựng', icon: BookOpen },
+  { id: 'space-grammar', label: '6 Lỗi & 5 Công thức', shortLabel: 'Ngữ pháp', icon: Wrench },
+  {
+    id: 'space-transform',
+    label: 'Lột xác 5.0→6.5 & Template',
+    shortLabel: 'Template',
+    icon: Layers,
+  },
+  { id: 'space-essays', label: '3 Bài mẫu & Thi 40p', shortLabel: 'Bài mẫu', icon: FileText },
+  {
+    id: 'space-practice',
+    label: '4 Bài tập thực chiến',
+    shortLabel: 'Bài tập',
+    icon: ClipboardCheck,
+  },
+];
+
 interface AppShellProps {
-  activeTab: ModuleId;
-  onSelectTab: (tab: ModuleId) => void;
+  activeTopic: TopicId;
+  onSelectTopic: (topic: TopicId) => void;
+  activeModule: ModuleId | SpaceModuleId;
+  onSelectModule: (moduleId: ModuleId | SpaceModuleId) => void;
   masteredCount: number;
   totalVocab: number;
   theme: ThemeMode;
@@ -62,8 +94,10 @@ interface AppShellProps {
 }
 
 export function AppShell({
-  activeTab,
-  onSelectTab,
+  activeTopic,
+  onSelectTopic,
+  activeModule,
+  onSelectModule,
   masteredCount,
   totalVocab,
   theme,
@@ -81,6 +115,8 @@ export function AppShell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const isSpace = activeTopic === 'intelligent-life-forms';
+  const navItems = isSpace ? SPACE_NAV_ITEMS : CLEAN_WATER_NAV_ITEMS;
   const progressPct = totalVocab > 0 ? Math.round((masteredCount / totalVocab) * 100) : 0;
 
   const showToast = (msg: string) => {
@@ -94,7 +130,7 @@ export function AppShell({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'ielts-clean-water-progress.json';
+    a.download = 'ielts-writing-studio-progress.json';
     a.click();
     URL.revokeObjectURL(url);
     setMenuOpen(false);
@@ -127,7 +163,7 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)] lg:grid lg:grid-cols-[300px_minmax(0,1fr)]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-[var(--ink-primary)] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[var(--bg-surface)]"
@@ -136,39 +172,81 @@ export function AppShell({
       </a>
 
       {/* Desktop Sidebar */}
-      <aside className="hidden border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-between">
+      <aside
+        aria-label="Thanh điều hướng chính"
+        className="hidden border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:justify-between"
+      >
         <div>
           <div className="border-b border-[var(--border-subtle)] px-5 py-5">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0c2d48] text-sky-300">
-                <Droplets size={20} aria-hidden="true" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0c2d48] text-sky-300">
+                {isSpace ? (
+                  <Orbit size={20} aria-hidden="true" />
+                ) : (
+                  <Droplets size={20} aria-hidden="true" />
+                )}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-[var(--ink-primary)]">
-                  Clean Water Studio
+                  {isSpace ? 'Alien Life Studio' : 'Clean Water Studio'}
                 </p>
-                <p className="truncate text-xs text-[var(--ink-muted)]">IELTS Task 2 • Band 6.5</p>
+                <p className="truncate text-xs text-[var(--ink-muted)]">
+                  {isSpace ? 'IELTS Task 2 • 5.0 → 6.5' : 'IELTS Task 2 • Band 6.5'}
+                </p>
               </div>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Chọn chủ đề học tập"
+              className="mt-4 grid grid-cols-1 gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-1"
+            >
+              <button
+                type="button"
+                aria-pressed={!isSpace}
+                onClick={() => onSelectTopic('access-to-clean-water')}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors ${
+                  !isSpace
+                    ? 'bg-[var(--bg-surface)] text-[var(--accent-vocab)] shadow-xs'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Droplets size={14} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">Nước sạch (6.5)</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={isSpace}
+                onClick={() => onSelectTopic('intelligent-life-forms')}
+                className={`flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition-colors ${
+                  isSpace
+                    ? 'bg-[var(--bg-surface)] text-[var(--accent-vocab)] shadow-xs'
+                    : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]'
+                }`}
+              >
+                <Orbit size={14} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">Ngoài hành tinh (5.0→6.5)</span>
+              </button>
             </div>
           </div>
 
           <nav aria-label="Điều hướng học tập" className="space-y-1 p-3">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
-              const active = activeTab === item.id;
+              const active = activeModule === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onSelectTab(item.id)}
+                  onClick={() => onSelectModule(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex w-full cursor-pointer items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm font-medium transition-colors ${
+                  className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors ${
                     active
                       ? 'bg-[var(--accent-vocab-bg)] font-semibold text-[var(--accent-vocab)]'
                       : 'text-[var(--ink-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--ink-primary)]'
                   }`}
                 >
-                  <Icon size={18} aria-hidden="true" />
+                  <Icon size={18} className="shrink-0" aria-hidden="true" />
                   <span className="truncate">{item.label}</span>
                 </button>
               );
@@ -198,7 +276,9 @@ export function AppShell({
               />
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-[var(--ink-muted)]">
-              Mục tiêu: chọn 5–7 cụm dễ nhớ nhất mỗi nhóm cho bài 260–290 từ.
+              {isSpace
+                ? 'Mục tiêu: thuộc 16 cụm Tầng 1 + 10 cụm Tầng 2 và sạch 6 lỗi Vietlish.'
+                : 'Mục tiêu: chọn 5–7 cụm dễ nhớ nhất mỗi nhóm cho bài 260–290 từ.'}
             </p>
           </div>
         </div>
@@ -211,7 +291,11 @@ export function AppShell({
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0c2d48] text-sky-300 lg:hidden">
-                <Droplets size={17} aria-hidden="true" />
+                {isSpace ? (
+                  <Orbit size={17} aria-hidden="true" />
+                ) : (
+                  <Droplets size={17} aria-hidden="true" />
+                )}
               </div>
               <button
                 type="button"
@@ -334,9 +418,49 @@ export function AppShell({
           )}
         </header>
 
+        {/* Compact Mobile Topic Switcher */}
+        <div className="mx-auto w-full max-w-6xl px-4 pt-3 sm:px-6 lg:hidden">
+          <div
+            role="group"
+            aria-label="Chọn chủ đề trên di động"
+            className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1"
+          >
+            <button
+              type="button"
+              aria-pressed={!isSpace}
+              onClick={() => onSelectTopic('access-to-clean-water')}
+              className={`flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors sm:text-xs ${
+                !isSpace
+                  ? 'bg-[var(--accent-vocab-bg)] text-[var(--accent-vocab)]'
+                  : 'text-[var(--ink-secondary)]'
+              }`}
+            >
+              <Droplets size={13} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">Nước sạch</span>
+              <span className="shrink-0 text-[10px] opacity-80">6.5</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={isSpace}
+              onClick={() => onSelectTopic('intelligent-life-forms')}
+              className={`flex min-w-0 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors sm:text-xs ${
+                isSpace
+                  ? 'bg-[var(--accent-vocab-bg)] text-[var(--accent-vocab)]'
+                  : 'text-[var(--ink-secondary)]'
+              }`}
+            >
+              <Orbit size={13} className="shrink-0" aria-hidden="true" />
+              <span className="truncate">Ngoài hành tinh</span>
+              <span className="hidden shrink-0 text-[10px] opacity-80 min-[400px]:inline">
+                5→6.5
+              </span>
+            </button>
+          </div>
+        </div>
+
         <main
           id="main-content"
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:py-8"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 lg:py-8"
         >
           {children}
         </main>
@@ -348,14 +472,14 @@ export function AppShell({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm lg:hidden"
       >
         <div className="grid grid-cols-6">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
-            const active = activeTab === item.id;
+            const active = activeModule === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => onSelectTab(item.id)}
+                onClick={() => onSelectModule(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={`flex min-h-[56px] cursor-pointer flex-col items-center justify-center gap-1 px-1 py-1.5 text-[10px] font-medium transition-colors ${
                   active ? 'text-[var(--accent-vocab)]' : 'text-[var(--ink-muted)]'

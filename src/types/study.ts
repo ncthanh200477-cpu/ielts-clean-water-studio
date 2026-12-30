@@ -1,3 +1,5 @@
+import type { TopicId } from './space';
+
 export type ModuleId = 'dashboard' | 'vocab' | 'structures' | 'ideas' | 'essay' | 'practice';
 
 export type VocabGroupId = 'A' | 'B' | 'C' | 'D';
@@ -244,6 +246,14 @@ export interface StudyProgressState {
   theme: ThemeMode;
   speechAccent: SpeechAccent;
   speechRate: SpeechRate;
+  activeTopic: TopicId;
+  spaceVocabStatus: Record<string, VocabStatus>;
+  spaceShortlistedIds: string[];
+  spaceCompletedDays: number[];
+  spaceCompletedChecklistIds: string[];
+  spaceCustomSentences: CustomSentence[];
+  spaceDraftsByPromptId: Record<string, string>;
+  spaceClozeBestScore: number;
 }
 
 export interface TopicData {
